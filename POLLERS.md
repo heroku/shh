@@ -153,6 +153,13 @@ and/or `swap`:
 
 Which represents the total percentage of in use memory / swap (between 0-1).
 
+The `mem` poller also reads `oom_kill` from `/proc/vmstat` and reports it as a counter:
+
+* `<prefix>.mem.oom.kill.count`
+
+This is the number of processes the kernel OOM killer has killed on the host.
+Kernels older than 4.13 do not expose `oom_kill`, so the metric is not reported there.
+
 ### Nagios 3 Stats
 
 `shh` can poll the `nagios3stats` program and report on a range of

@@ -6,6 +6,7 @@ import (
 
 const (
 	MEMORY_FILE = "/proc/meminfo"
+	VMSTAT_FILE = "/proc/vmstat"
 )
 
 var (
@@ -77,6 +78,23 @@ func (poller Memory) Poll(tick time.Time) {
 			[]string{"swaptotal", "perc"}, 100.0 * float64(swapTotal-swapFree) / float64(swapTotal), Percent}
 	}
 
+	if oomKillCount, found := parseOomKillCount(FileLineChannel(VMSTAT_FILE)); found {
+		poller.measurements <- CounterMeasurement{tick, poller.Name(), []string{"oom", "kill", "count"}, oomKillCount, Empty}
+	}
+}
+
+// oom_kill only exists in /proc/vmstat on kernels 4.13 and newer.
+func parseOomKillCount(lines <-chan string) (uint64, bool) {
+	count := uint64(0)
+	found := false
+	for line := range lines {
+		fields := Fields(line)
+		if len(fields) == 2 && fields[0] == "oom_kill" {
+			count = Atouint64(fields[1])
+			found = true
+		}
+	}
+	return count, found
 }
 
 func (poller Memory) Name() string {
